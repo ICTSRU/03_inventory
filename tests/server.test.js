@@ -43,7 +43,8 @@ function makeEnv(email, opts = {}) {
     Session: { getActiveUser: () => ({ getEmail: () => email }), getScriptTimeZone: () => 'Asia/Riyadh' },
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, getActive: () => ss, openById: () => ss, flush() {} },
     CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => cache[k] = v, remove: k => delete cache[k] }) },
-    Utilities: { formatDate: (d, tz, p) => p === 'u' ? '3' : d.toISOString().slice(0, 10), base64Decode: () => [], newBlob: () => ({}) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    Utilities: { getUuid: () => 'u' + Math.random().toString(16).slice(2), formatDate: (d, tz, p) => p === 'u' ? '3' : d.toISOString().slice(0, 10), base64Decode: () => [], newBlob: () => ({}) },
     MailApp: { sendEmail: m => mails.push(m) },
     ScriptApp: { getService: () => ({ getUrl: () => 'https://script.google.com/x/exec' }) },
     HtmlService: { createTemplateFromFile: f => ({ file: f, evaluate() { const t = this; return { setTitle() { return this; }, addMetaTag() { return this; }, setFaviconUrl() { return this; }, tpl: t }; } }) },
@@ -138,6 +139,40 @@ t('duplicate-ID repair across Printer and LeasedPrinter', () => {
   const r = e.ctx.inv_repairDuplicateIds(); eq(r.count, 1);
   const d = e.ctx.inv_list().data; ok(String(d.Printer[0].id) !== String(d.LeasedPrinter[0].id));
 });
+
+console.log('BGInfo import (inv_importApply)');
+const pcRec = (o = {}) => Object.assign({ id: 'n1', tag: 'P01-0001-BC1', brand: 'Dell Inc.', model: 'OptiPlex 7010', serial: 'SN1', specs: { ip: '10.0.0.1', ram: '16' }, location: 'B1', user: 'dom\\u1', status: 'Active', notes: 'Windows 11' }, o);
+t('adds new PCs', () => {
+  const e = makeEnv(OWNER); const r = e.ctx.inv_importApply({ adds: [{ type: 'PC', record: pcRec() }, { type: 'PC', record: pcRec({ id: 'n2', tag: 'P01-0002-BC1', serial: 'SN2' }) }] });
+  ok(r.success, r.error); eq(r.added, 2); eq(e.ctx.inv_list().data.PC.length, 2);
+});
+t('same file twice adds nothing (idempotent)', () => {
+  const e = makeEnv(OWNER); const ops = { adds: [{ type: 'PC', record: pcRec() }] };
+  e.ctx.inv_importApply(ops); const r = e.ctx.inv_importApply(JSON.parse(JSON.stringify(ops)));
+  eq([r.added, r.skipped.length], [0, 1]); eq(e.ctx.inv_list().data.PC.length, 1);
+});
+t('duplicate serial inside one batch added once', () => {
+  const e = makeEnv(OWNER); const r = e.ctx.inv_importApply({ adds: [{ type: 'PC', record: pcRec() }, { type: 'PC', record: pcRec({ id: 'n9', tag: 'OTHER' }) }] });
+  eq(r.added, 1);
+});
+t('existing serial (added by hand) not re-added', () => {
+  const e = makeEnv(OWNER); e.ctx.inv_write('add', 'PC', rec({ id: 'h1', tag: 'PC-001', serial: 'sn1' }));
+  eq(e.ctx.inv_importApply({ adds: [{ type: 'PC', record: pcRec() }] }).added, 0);
+});
+t('delete only when serial still matches', () => {
+  const e = makeEnv(OWNER); e.ctx.inv_importApply({ adds: [{ type: 'PC', record: pcRec() }] });
+  eq(e.ctx.inv_importApply({ deletes: [{ type: 'PC', id: 'n1', serial: 'WRONG' }] }).deleted, 0);
+  eq(e.ctx.inv_importApply({ deletes: [{ type: 'PC', id: 'n1', serial: 'SN1' }] }).deleted, 1);
+  eq(e.ctx.inv_list().data.PC.length, 0);
+});
+t('update changes only given fields, keeps location/status', () => {
+  const e = makeEnv(OWNER); e.ctx.inv_importApply({ adds: [{ type: 'PC', record: pcRec({ location: 'Room 5', status: 'Repair' }) }] });
+  const r = e.ctx.inv_importApply({ updates: [{ type: 'PC', id: 'n1', fields: { User: 'dom\\u2', Specs: '{"ip":"10.0.0.9","ram":"16"}', ID: 'hack' } }] });
+  eq(r.updated, 1); const d = e.ctx.inv_list().data.PC[0];
+  eq([d.id, d.user, d.specs.ip, d.location, d.status], ['n1', 'dom\\u2', '10.0.0.9', 'Room 5', 'Repair']);
+});
+t('add without location rejected', () => eq(makeEnv(OWNER).ctx.inv_importApply({ adds: [{ type: 'PC', record: pcRec({ location: '' }) }] }).added, 0));
+t('import blocked for unlisted user', () => { let th = false; try { makeEnv('a@sr.edu.sa').ctx.inv_importApply({}); } catch (x) { th = true; } ok(th); });
 
 console.log(`\nServer: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

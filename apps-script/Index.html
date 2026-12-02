@@ -152,6 +152,19 @@
   .empty{text-align:center;padding:40px 20px;color:var(--muted);font-weight:600;font-size:13.5px;}
   .table-scroll{overflow-x:auto;}
   /* v3.9: نافذة التعديل — يفتح النموذج فوق الصفحة في موضع القراءة الحالي دون الصعود لأعلى */
+  .imp-modal{position:fixed;inset:0;z-index:1100;background:rgba(30,10,60,.45);display:flex;align-items:flex-start;justify-content:center;padding:4vh 2vw}
+  .imp-modal[hidden]{display:none}
+  .imp-box{background:#fff;border-radius:10px;width:min(900px,96vw);max-height:90vh;overflow:auto;padding:20px 22px;position:relative;box-shadow:0 20px 60px rgba(30,10,60,.45)}
+  .imp-box h3{margin:0 0 12px;color:#3a1464}
+  .imp-x{position:absolute;top:10px;inset-inline-end:12px;border:0;background:none;font-size:18px;cursor:pointer}
+  .imp-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+  .imp-sum div{background:#f4f0fa;border-radius:8px;padding:8px 10px;font-size:13px}
+  .imp-sum b{display:block;font-size:20px;color:#3a1464}
+  .imp-grp{border:1px solid #e3dcf0;border-radius:8px;margin:8px 0;padding:8px 12px}
+  .imp-grp summary{cursor:pointer;font-weight:600}
+  .imp-grp ul{margin:6px 0 0;padding-inline-start:18px;font-size:12.5px;max-height:180px;overflow:auto}
+  .imp-grp code{direction:ltr;unicode-bidi:embed}
+  .imp-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
   .panel.edit-modal{position:fixed;z-index:1000;top:4vh;left:50%;transform:translateX(-50%);width:min(1100px,94vw);max-height:92vh;overflow:auto;margin:0;box-shadow:0 20px 60px rgba(30,10,60,.45)}
   #editBackdrop{display:none;position:fixed;inset:0;background:rgba(30,10,60,.5);z-index:999}
   body.modal-open #editBackdrop{display:block}
@@ -367,7 +380,18 @@
       <button class="btn secondary" id="clearBtn" data-i18n="clear_btn">مسح الحقول</button>
     </div>
   </div></div>
-  <div id="editBackdrop"></div>
+  <div id="importModal" class="imp-modal" role="dialog" aria-modal="true" hidden>
+  <div class="imp-box">
+    <button type="button" class="imp-x" id="importClose" aria-label="Close">✕</button>
+    <h3 data-i18n="imp_title">معاينة الاستيراد — حاسب مكتبي</h3>
+    <div id="importBody"></div>
+    <div class="imp-actions">
+      <button class="btn" id="importApply" data-i18n="imp_apply">تطبيق التغييرات</button>
+      <button class="btn secondary" id="importCancel" data-i18n="imp_cancel">إلغاء</button>
+    </div>
+  </div>
+</div>
+<div id="editBackdrop"></div>
 
   <!-- TABLE PANEL -->
   <div class="panel">
@@ -412,6 +436,8 @@
       </div>
       <button class="btn secondary" id="printBtn" data-i18n="btn_print">طباعة التقرير</button>
       <button class="btn secondary" id="repairIdsBtn" title="يفحص جميع الأجهزة بحثًا عن معرّفات مكررة (مثلًا من نسخ صف جهاز) ويصلحها تلقائيًا" data-i18n-title="title_repair" data-i18n="btn_repair">🔧 فحص المعرّفات المكررة</button>
+      <button class="btn secondary" id="importBtn" data-i18n="btn_import" data-i18n-title="title_import" title="استيراد/تحديث الحاسبات المكتبية من ملف BGInfo (Excel) مع منع التكرار">📥 استيراد من BGInfo</button>
+      <input type="file" id="importFile" accept=".xlsx,.xls,.csv" hidden>
     </div>
 
     <div class="result-count" id="resultCount" aria-live="polite"></div>
@@ -449,7 +475,7 @@
 
 <script>
 
-const APP_VERSION = 'v4.4'; // مصدر رقم الإصدار الوحيد — يُعرض في الشارة والعنوان وأسماء ملفات التصدير
+const APP_VERSION = 'v4.5'; // مصدر رقم الإصدار الوحيد — يُعرض في الشارة والعنوان وأسماء ملفات التصدير
 
 // ================= i18n (v3.7) — AR / EN =================
 // الاختيار يُحفظ في المتصفح؛ الافتراضي العربية. الإنجليزية LTR والعربية RTL.
@@ -527,6 +553,29 @@ const I18N = {
   "btn_print": "طباعة التقرير",
   "btn_repair": "🔧 فحص المعرّفات المكررة",
   "title_repair": "يفحص جميع الأجهزة بحثًا عن معرّفات مكررة (مثلًا من نسخ صف جهاز) ويصلحها تلقائيًا",
+  "btn_import": "📥 استيراد من BGInfo",
+  "title_import": "استيراد/تحديث الحاسبات المكتبية من ملف BGInfo (Excel) مع منع التكرار",
+  "imp_title": "معاينة الاستيراد — حاسب مكتبي",
+  "imp_apply": "تطبيق التغييرات",
+  "imp_cancel": "إلغاء",
+  "imp_badfile": "الملف لا يحتوي على عمودي Host Name و Serial Number (تصدير BGInfo).",
+  "imp_file": "الملف: {0} صفًا — حاسبات مكتبية {1}، أجهزة محمولة {2} (لا تُستورد هنا)",
+  "imp_add": "جديد يُضاف",
+  "imp_upd": "يُحدَّث",
+  "imp_same": "بدون تغيير",
+  "imp_del": "يُحذف (مكرر)",
+  "imp_g_add": "أجهزة جديدة تُضاف إلى «حاسب مكتبي»",
+  "imp_g_upd": "أجهزة موجودة تتغير بياناتها",
+  "imp_g_stale": "سجلات مكررة لنفس الرقم التسلسلي باسم قديم — تُحذف",
+  "imp_g_lap": "حاسبات محمولة مسجّلة خطأً في «حاسب مكتبي» وموجودة في «حاسب محمول» — تُحذف من المكتبي",
+  "imp_g_fdup": "مكرر داخل الملف — اعتُمد الأحدث تثبيتًا",
+  "imp_g_nolap": "أجهزة محمولة في الملف غير موجودة في «حاسب محمول» (لم تُستورد)",
+  "imp_nothing": "لا توجد تغييرات — البيانات مطابقة للملف.",
+  "imp_confirm": "سيتم: إضافة {0}، تحديث {1}، حذف {2}. متابعة؟",
+  "imp_busy": "جارٍ تطبيق الاستيراد…",
+  "imp_done": "تم الاستيراد: أُضيف {0}، حُدّث {1}، حُذف {2}، تُخطّي {3}.",
+  "imp_fail": "تعذّر الاستيراد",
+  "imp_default_loc": "مبني الإدارة",
   "th_type": "النوع",
   "th_tag": "رقم الأصل",
   "th_brand_model": "الشركة / الموديل",
@@ -661,6 +710,29 @@ const I18N = {
   "btn_print": "Print report",
   "btn_repair": "🔧 Check duplicate IDs",
   "title_repair": "Scans all devices for duplicate IDs (e.g. from a copied device row) and fixes them automatically",
+  "btn_import": "📥 Import from BGInfo",
+  "title_import": "Import/update desktop PCs from a BGInfo Excel export, without duplicates",
+  "imp_title": "Import preview — Desktop PC",
+  "imp_apply": "Apply changes",
+  "imp_cancel": "Cancel",
+  "imp_badfile": "The file has no Host Name and Serial Number columns (BGInfo export).",
+  "imp_file": "File: {0} rows — desktops {1}, laptops {2} (not imported here)",
+  "imp_add": "New to add",
+  "imp_upd": "To update",
+  "imp_same": "Unchanged",
+  "imp_del": "To delete (duplicate)",
+  "imp_g_add": "New devices added to Desktop PC",
+  "imp_g_upd": "Existing devices whose data changes",
+  "imp_g_stale": "Duplicate records of the same serial under an old name — deleted",
+  "imp_g_lap": "Laptops wrongly listed under Desktop PC that already exist under Laptop — removed from Desktop PC",
+  "imp_g_fdup": "Duplicated inside the file — latest install kept",
+  "imp_g_nolap": "Laptops in the file not found under Laptop (not imported)",
+  "imp_nothing": "No changes — the data already matches the file.",
+  "imp_confirm": "This will add {0}, update {1}, delete {2}. Continue?",
+  "imp_busy": "Applying import…",
+  "imp_done": "Import done: added {0}, updated {1}, deleted {2}, skipped {3}.",
+  "imp_fail": "Import failed",
+  "imp_default_loc": "مبني الإدارة",
   "th_type": "Type",
   "th_tag": "Asset tag",
   "th_brand_model": "Brand / model",
@@ -1645,6 +1717,113 @@ document.getElementById('repairIdsBtn').addEventListener('click', async ()=>{
     setSync('err', ()=>t('rep_fail')+': '+err.message);
     alert(t('rep_err', err.message));
   }
+});
+
+
+// ---- BGInfo import (Desktop PC) — preview first, apply in one server call, never duplicates ----
+const IMP_LAPTOP_RE = /inspiron 35|probook|elitebook|notebook|rog strix|latitude|xps|thinkpad|macbook|zenbook|vivobook/i;
+let importPlan = null;
+function impStr(v){ return v==null ? '' : String(v).trim(); }
+function impRam(v){ const n = parseInt(impStr(v).replace(/[^0-9]/g,''),10); return isNaN(n) ? '' : String(Math.round(n/1024)); }
+function impDate(v){ if(v instanceof Date) return v.getTime(); const x = Date.parse(impStr(v)); return isNaN(x) ? 0 : x; }
+function buildBgInfoPlan(aoa){
+  const H = (aoa[0]||[]).map(impStr), col = n => H.indexOf(n);
+  if(col('Host Name')<0 || col('Serial Number')<0) return null;
+  const get = (r,n) => { const i = col(n); return i<0 ? '' : r[i]; };
+  const rows = aoa.slice(1).filter(r=>r && impStr(get(r,'Host Name')));
+  const desk = [], laps = [];
+  rows.forEach(r=>(IMP_LAPTOP_RE.test(impStr(get(r,'System Model'))) ? laps : desk).push(r));
+  // inside the file: one row per serial (or host when no serial) — keep the most recent install
+  const best = new Map(), fdup = [];
+  desk.forEach(r=>{
+    const ser = impStr(get(r,'Serial Number')).toUpperCase(), host = impStr(get(r,'Host Name'));
+    const k = ser || ('H:'+host.toUpperCase()), cur = best.get(k);
+    if(!cur){ best.set(k, r); return; }
+    const keep = impDate(get(r,'Original Install Date')) > impDate(get(cur,'Original Install Date')) ? r : cur;
+    const drop = keep===r ? cur : r;
+    fdup.push(impStr(get(drop,'Host Name'))+' → '+impStr(get(keep,'Host Name'))+' ('+ser+')');
+    best.set(k, keep);
+  });
+  const pcs = devices.filter(d=>d.type==='PC');
+  const lapSerials = new Set(devices.filter(d=>d.type==='Laptop').map(d=>impStr(d.serial).toUpperCase()).filter(Boolean));
+  const bySer = new Map(), byHost = new Map();
+  pcs.forEach(d=>{ const s = impStr(d.serial).toUpperCase(); if(s){ if(!bySer.has(s)) bySer.set(s, []); bySer.get(s).push(d); } byHost.set(impStr(d.tag).toUpperCase(), d); });
+  const adds = [], updates = [], same = [], deletes = [], matched = new Set();
+  best.forEach(r=>{
+    const host = impStr(get(r,'Host Name')), ser = impStr(get(r,'Serial Number')).toUpperCase();
+    const nv = { tag:host, brand:impStr(get(r,'System Manufacturer')), model:impStr(get(r,'System Model')), serial:ser,
+      ip:impStr(get(r,'IPv4 Address')), ram:impRam(get(r,'Total Physical Memory')), user:impStr(get(r,'Current User')), notes:impStr(get(r,'OS Name')) };
+    let m = null;
+    if(ser && bySer.has(ser)){ const c = bySer.get(ser); m = c.find(d=>impStr(d.tag).toUpperCase()===host.toUpperCase()) || c[0]; }
+    else if(byHost.has(host.toUpperCase())) m = byHost.get(host.toUpperCase());
+    if(!m){
+      adds.push({ type:'PC', record:{ id:uid(), tag:nv.tag, brand:nv.brand, model:nv.model, serial:nv.serial, specs:{ip:nv.ip, ram:nv.ram},
+        location:t('imp_default_loc'), user:nv.user, status:'Active', notes:nv.notes } });
+      return;
+    }
+    matched.add(m.id);
+    const sp = m.specs || {};
+    const ov = { tag:impStr(m.tag), brand:impStr(m.brand), model:impStr(m.model), serial:impStr(m.serial).toUpperCase(), ip:impStr(sp.ip), ram:impStr(sp.ram), user:impStr(m.user), notes:impStr(m.notes) };
+    const ch = Object.keys(nv).filter(k=>nv[k] && nv[k]!==ov[k]);
+    if(!ch.length){ same.push(m); return; }
+    const F = { tag:'Tag', brand:'Brand', model:'Model', serial:'Serial', user:'User', notes:'Notes' }, fields = {};
+    ch.forEach(k=>{ if(F[k]) fields[F[k]] = nv[k]; });
+    if(ch.includes('ip') || ch.includes('ram')) fields.Specs = JSON.stringify(Object.assign({}, sp, {ip:nv.ip||sp.ip||'', ram:nv.ram||sp.ram||''}));
+    updates.push({ type:'PC', id:m.id, fields, _host:host, _ch:ch.map(k=>k+': '+(ov[k]||'—')+' → '+nv[k]) });
+  });
+  // stale duplicates: same serial in the PC sheet under a name the file no longer uses
+  const stale = [];
+  bySer.forEach((list, ser)=>{ if(list.length<2 || !best.has(ser)) return;
+    list.forEach(d=>{ if(!matched.has(d.id)){ stale.push(d); deletes.push({type:'PC', id:d.id, serial:ser}); } }); });
+  // laptops sitting in the PC sheet that already exist in the Laptop sheet
+  const lapInPc = pcs.filter(d=>lapSerials.has(impStr(d.serial).toUpperCase()) && !deletes.some(x=>x.id===d.id));
+  lapInPc.forEach(d=>deletes.push({type:'PC', id:d.id, serial:impStr(d.serial).toUpperCase()}));
+  const notInLaptop = laps.filter(r=>!lapSerials.has(impStr(get(r,'Serial Number')).toUpperCase())).map(r=>impStr(get(r,'Host Name'))+' — '+impStr(get(r,'System Model')));
+  return { rows:rows.length, desk:desk.length, laps:laps.length, adds, updates, same, deletes, stale, lapInPc, fdup, notInLaptop };
+}
+function renderImportPreview(p){
+  const li = a => '<ul>'+a.map(x=>'<li>'+escapeHtml(x)+'</li>').join('')+'</ul>';
+  const grp = (key, items, open) => items.length ? `<details class="imp-grp" ${open?'open':''}><summary>${escapeHtml(t(key))} (${items.length})</summary>${li(items)}</details>` : '';
+  const devLine = d => `${d.tag} · ${d.serial||'-'} · ${d.model||''}`;
+  document.getElementById('importBody').innerHTML =
+    `<p>${escapeHtml(t('imp_file', p.rows, p.desk, p.laps))}</p>
+     <div class="imp-sum"><div><b id="impAddN">${p.adds.length}</b>${escapeHtml(t('imp_add'))}</div><div><b id="impUpdN">${p.updates.length}</b>${escapeHtml(t('imp_upd'))}</div>
+       <div><b id="impSameN">${p.same.length}</b>${escapeHtml(t('imp_same'))}</div><div><b id="impDelN">${p.deletes.length}</b>${escapeHtml(t('imp_del'))}</div></div>` +
+    grp('imp_g_add', p.adds.map(a=>devLine(a.record)), true) +
+    grp('imp_g_upd', p.updates.map(u=>u._host+' — '+u._ch.join(' | ')), true) +
+    grp('imp_g_stale', p.stale.map(devLine), true) +
+    grp('imp_g_lap', p.lapInPc.map(devLine), true) +
+    grp('imp_g_fdup', p.fdup) + grp('imp_g_nolap', p.notInLaptop) +
+    (!(p.adds.length+p.updates.length+p.deletes.length) ? `<p>${escapeHtml(t('imp_nothing'))}</p>` : '');
+  document.getElementById('importApply').disabled = !(p.adds.length+p.updates.length+p.deletes.length);
+  document.getElementById('importModal').hidden = false;
+}
+function closeImport(){ document.getElementById('importModal').hidden = true; importPlan = null; document.getElementById('importFile').value=''; }
+document.getElementById('importBtn').addEventListener('click', ()=>document.getElementById('importFile').click());
+document.getElementById('importClose').addEventListener('click', closeImport);
+document.getElementById('importCancel').addEventListener('click', closeImport);
+document.getElementById('importFile').addEventListener('change', async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const wb = XLSX.read(await f.arrayBuffer(), {type:'array', cellDates:true});
+    const ws = wb.Sheets['BGINFO'] || wb.Sheets[wb.SheetNames[0]];
+    const plan = buildBgInfoPlan(XLSX.utils.sheet_to_json(ws, {header:1, defval:'', raw:true}));
+    if(!plan){ alert(t('imp_badfile')); e.target.value=''; return; }
+    importPlan = plan; renderImportPreview(plan);
+  }catch(err){ alert(t('imp_fail')+': '+err.message); e.target.value=''; }
+});
+document.getElementById('importApply').addEventListener('click', async ()=>{
+  const p = importPlan; if(!p) return;
+  if(!confirm(t('imp_confirm', p.adds.length, p.updates.length, p.deletes.length))) return;
+  const btn = document.getElementById('importApply'); btn.disabled = true;
+  setSync('busy', ()=>t('imp_busy'));
+  try{
+    const ops = { adds:p.adds, updates:p.updates.map(u=>({type:u.type, id:u.id, fields:u.fields})), deletes:p.deletes };
+    const json = await gsRun('inv_importApply', ops);
+    if(!json.success) throw new Error(srvErr(json.error) || t('imp_fail'));
+    const msg = t('imp_done', json.added, json.updated, json.deleted, (json.skipped||[]).length);
+    setSync('ok', ()=>msg); closeImport(); alert(msg); await apiList();
+  }catch(err){ btn.disabled = false; setSync('err', ()=>t('imp_fail')+': '+err.message); alert(t('imp_fail')+': '+err.message); }
 });
 
 document.getElementById('filterType').addEventListener('change', populateModelFilter); // يُسجَّل قبل مستمع الرسم ليتحدّث الموديل أولًا

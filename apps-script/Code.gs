@@ -15,7 +15,7 @@
 /* ▼▼▼ CONFIG — change per platform ▼▼▼ */
 const APP_NAME       = 'جرد أصول البنية التحتية';   // Arabic title shown in the page
 const APP_NAME_EN    = 'Infrastructure Inventory';  // English name
-const APP_VERSION    = '4.4';
+const APP_VERSION    = '4.5';
 const ALLOWED_DOMAIN = 'sr.edu.sa';
 const FAVICON_URL    = 'https://ictsru.github.io/ITOC/assets/itoc-logo.png';
 
@@ -170,6 +170,69 @@ function inv_write(action, type, record, idForDelete) {
     return { success: true };
   } catch (err) {
     return { success: false, error: err.message };
+  }
+}
+
+/**
+ * Bulk import (e.g. a BGInfo/systeminfo export) prepared and previewed in the page.
+ * ops = { adds:[{type, record}], updates:[{type, id, fields:{Header:value}}], deletes:[{type, id, serial}] }
+ * Idempotent: an add whose serial (or tag, when there is no serial) already exists in that sheet is skipped,
+ * so running the same file twice never creates duplicates. A delete only happens when the row's serial
+ * still matches the one shown in the preview.
+ */
+function inv_importApply(ops) {
+  requireSruUser_();
+  ops = ops || {};
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const res = { success: true, added: 0, updated: 0, deleted: 0, skipped: [] };
+    const norm = v => String(v == null ? '' : v).trim().toUpperCase();
+
+    (ops.deletes || []).forEach(function (d) {
+      if (TYPES.indexOf(d.type) === -1) return;
+      const sh = ss.getSheetByName(d.type); if (!sh) return;
+      const row = findRowById(sh, d.id); if (row < 0) return;
+      const h = headerMap(sh);
+      if (d.serial && h.Serial && norm(sh.getRange(row, h.Serial).getValue()) !== norm(d.serial)) { res.skipped.push(d.id); return; }
+      sh.deleteRow(row); res.deleted++;
+    });
+
+    (ops.updates || []).forEach(function (u) {
+      if (TYPES.indexOf(u.type) === -1) return;
+      const sh = ss.getSheetByName(u.type); if (!sh) return;
+      const row = findRowById(sh, u.id); if (row < 0) { res.skipped.push(u.id); return; }
+      const f = {}; Object.keys(u.fields || {}).forEach(function (k) { if (HEADERS.indexOf(k) > -1 && k !== 'ID') f[k] = u.fields[k]; });
+      f.UpdatedAt = new Date().toISOString();
+      writeRecord(sh, row, f); res.updated++;
+    });
+
+    const byType = {};
+    (ops.adds || []).forEach(function (a) { if (TYPES.indexOf(a.type) > -1) (byType[a.type] = byType[a.type] || []).push(a.record); });
+    Object.keys(byType).forEach(function (type) {
+      const sh = getOrCreateSheet(ss, type);
+      const have = {};
+      readSheet(sh).forEach(function (r) { if (norm(r.serial)) have['S' + norm(r.serial)] = 1; if (norm(r.tag)) have['T' + norm(r.tag)] = 1; });
+      byType[type].forEach(function (r) {
+        if (!r || !String(r.tag || '').trim() || !String(r.location || '').trim()) { res.skipped.push(r && r.tag); return; }
+        const key = norm(r.serial) ? 'S' + norm(r.serial) : 'T' + norm(r.tag);
+        if (have[key] || have['T' + norm(r.tag)]) { res.skipped.push(r.tag); return; }
+        writeRecord(sh, -1, {
+          ID: r.id || Utilities.getUuid(), Tag: r.tag, Brand: r.brand, Model: r.model, Serial: r.serial,
+          Supplier: r.supplier || '', Specs: JSON.stringify(r.specs || {}), Location: r.location, User: r.user,
+          Status: r.status || 'Active', Date: r.date || '', Notes: r.notes || '', Warranty: r.warranty || '',
+          WarrantyExpiry: r.warrantyExpiry || '', UpdatedAt: new Date().toISOString(), AddedBy: r.addedBy || '', PhotoUrl: ''
+        });
+        have[key] = 1; have['T' + norm(r.tag)] = 1; res.added++;
+      });
+    });
+    SpreadsheetApp.flush();
+    return res;
+  } catch (err) {
+    return { success: false, error: err.message };
+  } finally {
+    lock.releaseLock();
   }
 }
 

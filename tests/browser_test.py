@@ -15,6 +15,19 @@ def dev(i, tag, typ, specs):
 DATA = {'LeasedPrinter': [dict(dev(1, 'LP-001', 'LeasedPrinter', {'ip': '10.1.1.5', 'leaseEnd': '2027-06-30'}), addedBy='عاطف النادي'),
                           dev(2, 'LP-002', 'LeasedPrinter', {'ip': '10.1.1.6', 'leaseEnd': '2027-09-30'})],
         'Printer': [dev(3, 'PR-001', 'Printer', {'ip': '10.1.2.1', 'toner': 'C-EXV'})]}
+# synthetic PCs/laptops for the BGInfo import test (no real data in this public repo)
+def pc(i, tag, serial, ip='10.9.0.1', ram='8', model='OptiPlex 7050', user='dom\\u'):
+    return dict(dev(i, tag, 'PC', {'ip': ip, 'ram': ram}), brand='Dell Inc.', model=model, serial=serial, user=user, notes='Windows 10')
+DATA['PC'] = [pc(10, 'H-A', 'S-A'), pc(11, 'H-B', 'S-B'), pc(12, 'H-B2', 'S-B'), pc(13, 'H-UPD', 'S-U'), pc(14, 'H-LAP', 'L1', model='Inspiron 3542')]
+DATA['Laptop'] = [dict(dev(20, 'LT-001', 'Laptop', {'ip': '', 'ram': '8'}), serial='L1')]
+BG_H = ['Host Name', 'OS Name', 'System Manufacturer', 'System Model', 'Total Physical Memory', 'Current User', 'IPv4 Address', 'Serial Number', 'Original Install Date']
+BG = [BG_H,
+      ['H-A', 'Windows 10', 'Dell Inc.', 'OptiPlex 7050', '8,076 MB', 'dom\\u', '10.9.0.1', 'S-A', '1/1/2024, 1:00:00 PM'],
+      ['H-B', 'Windows 10', 'Dell Inc.', 'OptiPlex 7050', '8,076 MB', 'dom\\u', '10.9.0.1', 'S-B', '1/1/2020, 1:00:00 PM'],
+      ['H-B2', 'Windows 10', 'Dell Inc.', 'OptiPlex 7050', '8,076 MB', 'dom\\u', '10.9.0.1', 'S-B', '10/19/2026, 10:03:52 AM'],
+      ['H-UPD', 'Windows 11 Enterprise', 'Dell Inc.', 'OptiPlex 7050', '16,073 MB', 'dom\\u2', '10.9.0.77', 'S-U', '1/1/2025, 1:00:00 PM'],
+      ['H-NEW', 'Windows 11 Enterprise', 'Dell Inc.', 'OptiPlex Tower Plus 7010', '16,073 MB', 'dom\\n', '10.9.0.88', 'S-N', '1/1/2026, 1:00:00 PM'],
+      ['H-LT9', 'Windows 11', 'HP', 'HP ProBook 460 16 inch G11 Notebook PC', '16,000 MB', 'dom\\x', '10.9.0.99', 'L9', '1/1/2026, 1:00:00 PM']]
 
 MOCK = """
 window.__calls=[]; window.__xlsx=[];
@@ -23,11 +36,12 @@ window.google={script:{get run(){ let ok=()=>{},fail=()=>{}; const p=new Proxy({
   if(k==='withFailureHandler') return f=>{fail=f; return p;};
   return (...a)=>{ window.__calls.push([k,a]); setTimeout(()=>{
     if(k==='inv_list') ok({success:true,data:%s,suppliers:[],config:[]});
-    else ok({success:true,count:0,fixed:[]}); },10); };
+    else if(k==='inv_importApply') ok({success:true,added:1,updated:1,deleted:2,skipped:[]}); else ok({success:true,count:0,fixed:[]}); },10); };
 }}); return p; }}};
-window.XLSX={utils:{book_new:()=>({s:[]}),aoa_to_sheet:d=>({d}),book_append_sheet:(wb,ws,n)=>{wb.s.push([n,ws.d]);}},
+window.__aoa=%s;
+window.XLSX={read:()=>({SheetNames:['BGINFO'],Sheets:{BGINFO:{}}}),utils:{sheet_to_json:()=>window.__aoa,book_new:()=>({s:[]}),aoa_to_sheet:d=>({d}),book_append_sheet:(wb,ws,n)=>{wb.s.push([n,ws.d]);}},
   writeFile:(wb,fn)=>window.__xlsx.push({fn,sheets:wb.s.map(x=>x[0]),heads:wb.s.map(x=>x[1][0])})};
-""" % json.dumps(DATA)
+""" % (json.dumps(DATA), json.dumps(BG))
 
 results = []
 def check(name, cond, info=''):
@@ -59,7 +73,8 @@ with sync_playwright() as pw:
         fopts = pg.eval_on_selector_all('#filterType option', 'o=>o.map(x=>x.value)')
         check('filter has LeasedPrinter', 'LeasedPrinter' in fopts, fopts[:6])
         check('dashboard shows leased printer card', 'طابعات مركزية مؤجرة' in pg.inner_text('#dashTypeStats'))
-        check('total = 3', pg.inner_text('#totalNum').strip() in ('3', '٣'), pg.inner_text('#totalNum'))
+        n_all = sum(len(v) for v in DATA.values())
+        check(f'total = {n_all}', pg.inner_text('#totalNum').strip() == str(n_all), pg.inner_text('#totalNum'))
 
         pg.select_option('#filterType', 'LeasedPrinter'); pg.wait_for_timeout(300)
         check('table header = installation date when filtered', pg.inner_text('#th_date')=='تاريخ التركيب', pg.inner_text('#th_date'))
@@ -114,6 +129,23 @@ with sync_playwright() as pw:
         check('leased sheet header uses installation date', lp and 'تاريخ التركيب' in lp[0] and 'تاريخ الشراء' not in lp[0])
         check(f'Excel file name carries {VER}', xl and all(VER in x['fn'] for x in xl), [x['fn'] for x in xl])
 
+        # ---- BGInfo import ----
+        pg.set_input_files('#importFile', files=[{'name': 'bg.xlsx', 'mimeType': 'application/octet-stream', 'buffer': b'x'}]); pg.wait_for_timeout(300)
+        check('import preview opens', pg.is_visible('#importModal'))
+        nums = [pg.inner_text(f'#imp{k}N') for k in ('Add', 'Upd', 'Same', 'Del')]
+        check('preview counts add1/upd1/same2/del2', nums == ['1', '1', '2', '2'], nums)
+        body = pg.inner_text('#importBody')
+        check('preview lists stale H-B and laptop H-LAP', 'H-B ·' in body and 'H-LAP' in body, body[:400])
+        check('preview flags laptop not in Laptop sheet', 'H-LT9' in pg.text_content('#importBody'))
+        pg.once('dialog', lambda d: d.accept())
+        pg.click('#importApply'); pg.wait_for_timeout(500)
+        call = [c for c in pg.evaluate('__calls') if c[0] == 'inv_importApply']
+        ops = call[-1][1][0] if call else {}
+        check('apply sends 1 add (H-NEW, RAM 16, location set)', len(ops.get('adds', [])) == 1 and ops['adds'][0]['record']['tag'] == 'H-NEW' and ops['adds'][0]['record']['specs']['ram'] == '16' and ops['adds'][0]['record']['location'], ops.get('adds'))
+        upd = ops.get('updates', [{}])[0].get('fields', {})
+        check('update carries only changed fields', set(upd) == {'User', 'Notes', 'Specs'} and json.loads(upd['Specs']) == {'ip': '10.9.0.77', 'ram': '16'}, upd)
+        check('deletes = stale H-B + laptop H-LAP with serial guard', sorted((d['id'], d['serial']) for d in ops.get('deletes', [])) == [('PC-11', 'S-B'), ('PC-14', 'L1')], ops.get('deletes'))
+        check('modal closed after apply', not pg.is_visible('#importModal'))
         pg.click('#langToggle'); pg.wait_for_timeout(400)
         check('EN switches to LTR', pg.evaluate('document.documentElement.dir') == 'ltr')
         en_opts = pg.eval_on_selector_all('#f_type option', 'o=>o.map(x=>x.textContent.trim())')
