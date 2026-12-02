@@ -20,14 +20,17 @@ def pc(i, tag, serial, ip='10.9.0.1', ram='8', model='OptiPlex 7050', user='dom\
     return dict(dev(i, tag, 'PC', {'ip': ip, 'ram': ram}), brand='Dell Inc.', model=model, serial=serial, user=user, notes='Windows 10')
 DATA['PC'] = [pc(10, 'H-A', 'S-A'), pc(11, 'H-B', 'S-B'), pc(12, 'H-B2', 'S-B'), pc(13, 'H-UPD', 'S-U'), pc(14, 'H-LAP', 'L1', model='Inspiron 3542')]
 DATA['Laptop'] = [dict(dev(20, 'LT-001', 'Laptop', {'ip': '', 'ram': '8'}), serial='L1')]
-BG_H = ['Host Name', 'OS Name', 'System Manufacturer', 'System Model', 'Total Physical Memory', 'Current User', 'IPv4 Address', 'Serial Number', 'Original Install Date']
+DATA['Screen'] = [dict(dev(30, 'X-OLD', 'Screen', {'size': '24', 'res': '', 'pcName': 'H-A', 'port': '1'}), brand='Dell', model='S2421HN', serial='MA1'),
+                  dict(dev(31, 'X-DUP', 'Screen', {'size': '24'}), brand='Dell', model='S2421HN', serial='MA1'),
+                  dict(dev(32, 'X-LAP', 'Screen', {}), brand='Dell', model='Latitude', serial='L1')]
+BG_H = ['Host Name', 'OS Name', 'System Manufacturer', 'System Model', 'Total Physical Memory', 'Current User', 'IPv4 Address', 'Serial Number', 'Original Install Date', 'Monitor 1 Model', 'Monitor 1 Serial', 'Monitor 2 Model', 'Monitor 2 Serial']
 BG = [BG_H,
-      ['H-A', 'Windows 10', 'Dell Inc.', 'OptiPlex 7050', '8,076 MB', 'dom\\u', '10.9.0.1', 'S-A', '1/1/2024, 1:00:00 PM'],
-      ['H-B', 'Windows 10', 'Dell Inc.', 'OptiPlex 7050', '8,076 MB', 'dom\\u', '10.9.0.1', 'S-B', '1/1/2020, 1:00:00 PM'],
-      ['H-B2', 'Windows 10', 'Dell Inc.', 'OptiPlex 7050', '8,076 MB', 'dom\\u', '10.9.0.1', 'S-B', '10/19/2026, 10:03:52 AM'],
-      ['H-UPD', 'Windows 11 Enterprise', 'Dell Inc.', 'OptiPlex 7050', '16,073 MB', 'dom\\u2', '10.9.0.77', 'S-U', '1/1/2025, 1:00:00 PM'],
-      ['H-NEW', 'Windows 11 Enterprise', 'Dell Inc.', 'OptiPlex Tower Plus 7010', '16,073 MB', 'dom\\n', '10.9.0.88', 'S-N', '1/1/2026, 1:00:00 PM'],
-      ['H-LT9', 'Windows 11', 'HP', 'HP ProBook 460 16 inch G11 Notebook PC', '16,000 MB', 'dom\\x', '10.9.0.99', 'L9', '1/1/2026, 1:00:00 PM']]
+      ['H-A', 'Windows 10', 'Dell Inc.', 'OptiPlex 7050', '8,076 MB', 'dom\\u', '10.9.0.1', 'S-A', '1/1/2024, 1:00:00 PM', 'DELL S2421HN', 'MA1', 'SAMSUNG', '16780800'],
+      ['H-B', 'Windows 10', 'Dell Inc.', 'OptiPlex 7050', '8,076 MB', 'dom\\u', '10.9.0.1', 'S-B', '1/1/2020, 1:00:00 PM', 'DELL E2418HN', 'MB1', '_x0000_', '0'],
+      ['H-B2', 'Windows 10', 'Dell Inc.', 'OptiPlex 7050', '8,076 MB', 'dom\\u', '10.9.0.1', 'S-B', '10/19/2026, 10:03:52 AM', 'DELL E2418HN', 'MB1', '', ''],
+      ['H-UPD', 'Windows 11 Enterprise', 'Dell Inc.', 'OptiPlex 7050', '16,073 MB', 'dom\\u2', '10.9.0.77', 'S-U', '1/1/2025, 1:00:00 PM', 'SAMSUNG', '16780800', '', ''],
+      ['H-NEW', 'Windows 11 Enterprise', 'Dell Inc.', 'OptiPlex 7490 AIO', '16,073 MB', 'dom\\n', '10.9.0.88', 'S-N', '1/1/2026, 1:00:00 PM', 'OptiPlex 7490', '', '', ''],
+      ['H-LT9', 'Windows 11', 'HP', 'HP ProBook 460 16 inch G11 Notebook PC', '16,000 MB', 'dom\\x', '10.9.0.99', 'L9', '1/1/2026, 1:00:00 PM', 'NE173QHM-NZ2', '0', 'DELL S2425H', 'ML9']]
 
 MOCK = """
 window.__calls=[]; window.__xlsx=[];
@@ -147,6 +150,24 @@ with sync_playwright() as pw:
         check('update carries only changed fields', set(upd) == {'User', 'Notes', 'Specs'} and json.loads(upd['Specs']) == {'ip': '10.9.0.77', 'ram': '16'}, upd)
         check('deletes = stale H-B + laptop H-LAP with serial guard', sorted((d['id'], d['serial']) for d in ops.get('deletes', [])) == [('PC-11', 'S-B'), ('PC-14', 'L1')], ops.get('deletes'))
         check('modal closed after apply', not pg.is_visible('#importModal'))
+        # ---- BGInfo import -> Screen ----
+        pg.set_input_files('#importFile', files=[{'name': 'bg.xlsx', 'mimeType': 'application/octet-stream', 'buffer': b'x'}]); pg.wait_for_timeout(300)
+        pg.select_option('#importTarget', 'Screen'); pg.wait_for_timeout(300)
+        check('screen mode title', 'شاشة' in pg.inner_text('#importTitle'))
+        nums = [pg.inner_text(f'#imp{k}N') for k in ('Add', 'Upd', 'Same', 'Del')]
+        check('screen counts add4/upd0/same1/del2', nums == ['4', '0', '1', '2'], nums)
+        txt = pg.text_content('#importBody')
+        check('AIO built-in display excluded', 'H-NEW — OptiPlex 7490' in txt)
+        check('laptop built-in panel excluded, external kept', 'NE173QHM-NZ2' in txt and 'H-LT9-M2' in txt)
+        check('placeholder serial flagged', 'H-A-M2' in txt and '16780800' in txt)
+        pg.once('dialog', lambda d: d.accept()); pg.click('#importApply'); pg.wait_for_timeout(500)
+        sops = [c for c in pg.evaluate('__calls') if c[0] == 'inv_importApply'][-1][1][0]
+        sa = {a['record']['tag']: a['record'] for a in sops['adds']}
+        check('screen adds tagged host-Mn', sorted(sa) == ['H-A-M2', 'H-B2-M1', 'H-LT9-M2', 'H-UPD-M1'], sorted(sa))
+        check('placeholder serial not stored, noted instead', sa.get('H-A-M2', {}).get('serial') == '' and '16780800' in sa.get('H-A-M2', {}).get('notes', ''))
+        b2 = sa.get('H-B2-M1', {})
+        check('Dell size + brand split', b2.get('brand') == 'Dell' and b2.get('model') == 'E2418HN' and b2.get('specs', {}).get('size') == '24' and b2.get('specs', {}).get('pcName') == 'H-B2', b2)
+        check('screen deletes = duplicate + laptop record', sorted(d['id'] for d in sops['deletes']) == ['Screen-31', 'Screen-32'], sops['deletes'])
         pg.click('#langToggle'); pg.wait_for_timeout(400)
         check('EN switches to LTR', pg.evaluate('document.documentElement.dir') == 'ltr')
         en_opts = pg.eval_on_selector_all('#f_type option', 'o=>o.map(x=>x.textContent.trim())')
