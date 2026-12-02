@@ -1,4 +1,4 @@
-// Apps Script simulation tests for Code.gs v4.1
+// Apps Script simulation tests for Code.gs (version read from the code)
 // Usage: node server.test.js /path/to/apps-script
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const dir = process.argv[2];
@@ -63,7 +63,8 @@ const OWNER = 'm.elmahdy@sr.edu.sa';
 const rec = (o = {}) => Object.assign({ id: 'id1', tag: 'LP-001', brand: 'Canon', model: 'iR-ADV', serial: 'S1', supplier: 'ACME', specs: { ip: '10.0.0.5', leaseEnd: '2027-06-30' }, location: 'B1', user: 'ICTD', status: 'active', date: '2026-12-01', notes: '', warranty: 'yes', warrantyExpiry: '2027-12-01', addedBy: 'X' }, o);
 
 console.log('Code.gs — version & types');
-t('APP_VERSION is 4.1', () => eq(makeEnv(OWNER).ctx.__.APP_VERSION, '4.1'));
+const LANDING_VER = (fs.readFileSync(path.join(dir, '..', 'index.html'), 'utf8').match(/<meta name="version" content="([0-9.]+)"/) || [])[1];
+t('APP_VERSION matches landing page (' + LANDING_VER + ')', () => eq(makeEnv(OWNER).ctx.__.APP_VERSION, LANDING_VER));
 t('TYPES contains LeasedPrinter', () => ok(makeEnv(OWNER).ctx.__.TYPES.includes('LeasedPrinter')));
 t('existing Printer type unchanged', () => ok(makeEnv(OWNER).ctx.__.TYPES.includes('Printer')));
 t('TYPES has no duplicates', () => { const T = makeEnv(OWNER).ctx.__.TYPES; eq(new Set(T).size, T.length); });
@@ -83,10 +84,10 @@ t('deactivated user denied', () => {
   const e = makeEnv('b@sr.edu.sa', { preset: [['AllowedUsers', [['email', 'name', 'role', 'active', 'notes'], ['b@sr.edu.sa', 'B', 'user', false, '']]]] });
   eq(e.ctx.doGet().tpl.file, 'Denied');
 });
-t('sign-in logged to AccessLog with version 4.1', () => {
+t('sign-in logged to AccessLog with app version', () => {
   const e = makeEnv(OWNER); e.ctx.doGet();
   const log = e.sheets.AccessLog; ok(log, 'no AccessLog'); const last = log.rows[log.rows.length - 1];
-  ok(last.includes(OWNER) && last.includes('دخول') && last.map(String).includes('4.1'), JSON.stringify(last));
+  ok(last.includes(OWNER) && last.includes('دخول') && last.map(String).includes(e.ctx.__.APP_VERSION), JSON.stringify(last));
 });
 t('requestAccess sends one mail, throttled', () => {
   const e = makeEnv('c@sr.edu.sa'); e.ctx.requestAccess(); const r2 = e.ctx.requestAccess();

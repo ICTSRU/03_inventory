@@ -1,0 +1,4 @@
+.version
+apps-script/.clasp.json
+apps-script/appsscript.json
+__pycache__/

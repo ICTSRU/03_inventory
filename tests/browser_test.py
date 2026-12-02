@@ -1,9 +1,11 @@
-"""Browser tests for Index.html v4.1 with a mocked google.script.run.
+"""Browser tests for Index.html with a mocked google.script.run.
 Usage: python3 -I browser_test.py /path/to/apps-script/Index.html"""
 import sys, json
 from playwright.sync_api import sync_playwright
 
+import re
 html = open(sys.argv[1], encoding='utf-8').read().replace('<?= userEmail ?>', 'm.elmahdy@sr.edu.sa')
+VER = re.search(r"APP_VERSION = '(v[0-9.]+)'", html).group(1)
 
 def dev(i, tag, typ, specs):
     return dict(id=f'{typ}-{i}', tag=tag, brand='Canon', model='iR-ADV C3530', serial=f'S{i}', supplier='ACME',
@@ -49,7 +51,7 @@ with sync_playwright() as pw:
             check('no JS errors (mobile)', not errs, errs); pg.close(); continue
 
         check('no JS errors on load', not errs, errs)
-        check('version badge shows v4.1', 'v4.1' in pg.inner_text('#verBadge'), pg.inner_text('#verBadge'))
+        check(f'version badge shows {VER}', VER in pg.inner_text('#verBadge'), pg.inner_text('#verBadge'))
         check('inv_list called', any(c[0] == 'inv_list' for c in pg.evaluate('__calls')))
         opts = pg.eval_on_selector_all('#f_type option', 'o=>o.map(x=>[x.value,x.textContent.trim()])')
         check('type select has LeasedPrinter (AR label)', ['LeasedPrinter', 'طابعات مركزية مؤجرة'] in opts, opts[:6])
@@ -80,7 +82,7 @@ with sync_playwright() as pw:
         xl = pg.evaluate('__xlsx')
         sheets = sorted({s for x in xl for s in x['sheets']})
         check('Excel export includes leased-printer sheet', 'طابعات مركزية مؤجرة' in sheets, sheets)
-        check('Excel file name carries v4.1', all('v4.1' in x['fn'] or '4.1' in x['fn'] for x in xl) and xl, [x['fn'] for x in xl])
+        check(f'Excel file name carries {VER}', xl and all(VER in x['fn'] for x in xl), [x['fn'] for x in xl])
 
         pg.click('#langToggle'); pg.wait_for_timeout(400)
         check('EN switches to LTR', pg.evaluate('document.documentElement.dir') == 'ltr')

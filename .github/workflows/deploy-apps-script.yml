@@ -1,0 +1,114 @@
+# Test & deploy — SRU Infrastructure Inventory
+# On every push to main: check version markers -> server tests -> browser tests
+# -> push apps-script/ to Apps Script -> update the EXISTING web-app deployment
+# (same /exec URL). Setup: see AUTOMATION.md.
+name: Test & deploy to Apps Script
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps-script/**'
+      - 'index.html'
+      - 'github-landing/**'
+      - 'CHANGELOG.md'
+      - 'tests/**'
+      - 'scripts/**'
+      - '.github/workflows/deploy-apps-script.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: apps-script-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Version consistency
+        run: python3 scripts/check_version.py
+      - name: Server tests (Apps Script simulation)
+        run: node tests/server.test.js apps-script
+      - name: Browser tests
+        run: |
+          pip install --quiet playwright==1.48.0
+          python -m playwright install --with-deps chromium
+          python tests/browser_test.py apps-script/Index.html
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+      SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+      DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        id: s
+        run: |
+          if [ -z "$CLASPRC_JSON" ] || [ -z "$SCRIPT_ID" ] || [ -z "$DEPLOYMENT_ID" ]; then
+            echo "::warning::Deploy skipped: add secrets CLASPRC_JSON, SCRIPT_ID, DEPLOYMENT_ID (see AUTOMATION.md)"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.s.outputs.ok == 'true'
+        with: { node-version: 20 }
+
+      - name: Install clasp & credentials
+        if: steps.s.outputs.ok == 'true'
+        run: |
+          npm install -g @google/clasp@2.4.2
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          chmod 600 ~/.clasprc.json
+
+      - name: Pull live project (keep its manifest, guard against file loss)
+        if: steps.s.outputs.ok == 'true'
+        run: |
+          mkdir -p /tmp/live && cd /tmp/live
+          printf '{"scriptId":"%s"}' "$SCRIPT_ID" > .clasp.json
+          clasp pull
+          # keep the live appsscript.json (scopes, webapp access settings) exactly as it is
+          cp appsscript.json "$GITHUB_WORKSPACE/apps-script/appsscript.json"
+          # clasp push replaces ALL project files: stop if the live project has a file the repo lacks
+          missing=""
+          for f in *.js *.gs *.html; do
+            [ -e "$f" ] || continue
+            base="${f%.*}"
+            ls "$GITHUB_WORKSPACE/apps-script/$base".* >/dev/null 2>&1 || missing="$missing $f"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Live project has files not in apps-script/:$missing — add them to the repo first"
+            exit 1
+          fi
+
+      - name: Push code & update existing deployment
+        if: steps.s.outputs.ok == 'true'
+        run: |
+          VER=$(grep -oP "APP_VERSION\s*=\s*'\K[0-9.]+" apps-script/Code.gs)
+          cd apps-script
+          printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > .clasp.json
+          clasp push --force
+          clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "v$VER · ${GITHUB_SHA::7}"
+          {
+            echo "### ✅ Deployed v$VER to Apps Script"
+            echo "- Commit: \`${GITHUB_SHA::7}\`"
+            echo "- Same deployment ID → the /exec link is unchanged"
+            echo "- If the code now uses a NEW Google service, open the editor once, Run any function and Allow."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove credentials
+        if: always()
+        run: rm -f ~/.clasprc.json
