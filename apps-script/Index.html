@@ -449,7 +449,7 @@
 
 <script>
 
-const APP_VERSION = 'v4.3'; // مصدر رقم الإصدار الوحيد — يُعرض في الشارة والعنوان وأسماء ملفات التصدير
+const APP_VERSION = 'v4.4'; // مصدر رقم الإصدار الوحيد — يُعرض في الشارة والعنوان وأسماء ملفات التصدير
 
 // ================= i18n (v3.7) — AR / EN =================
 // الاختيار يُحفظ في المتصفح؛ الافتراضي العربية. الإنجليزية LTR والعربية RTL.
@@ -914,7 +914,7 @@ let EXTRA_FIELDS = {
 const ADDED_BY_NAMES = [
   'Dr. Nasser Abounar','Mohamed ElMahdy','Mohamed Nawaz','Mohamed Omar','Mohamed Saleh',
   'Ammar Alrowedan','Nayed Alrashidi','Abd Alazez Alawaji','Azzam Alaqeel','Asma Alolayan',
-  'Shath Albusyli','Inshrah Almutairi','عاطف النادي','سراج'
+  'Shath Albusyli','Inshrah Almutairi','سراج'
 ];
 const TAG_PREFIXES = {
   PC:'PC', Laptop:'LT', Screen:'SR', Printer:'PR', LeasedPrinter:'LP', DesktopPrinter:'DP', PolycomVC:'PVC', SmartProjector:'SPJ', Projector:'PJ',
@@ -946,6 +946,17 @@ function populateAddedBySelect(){
   const current = sel.value;
   sel.innerHTML = '<option value="">'+escapeHtml(t('select_name'))+'</option>' + ADDED_BY_NAMES.map(n=>`<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
   sel.value = current;
+}
+// A name removed from ADDED_BY_NAMES may still sit on older records: when such a record is
+// edited, show it as a temporary option so saving does not wipe the original attribution.
+// It is not offered for new devices (the option is dropped on the next clear/rebuild).
+function ensureAddedByOption(name){
+  const sel = document.getElementById('f_added_by');
+  if(!name || ADDED_BY_NAMES.indexOf(name) > -1) return;
+  if(![...sel.options].some(o=>o.value===name)){
+    const o = document.createElement('option'); o.value = name; o.textContent = name; o.dataset.legacy = '1';
+    sel.appendChild(o);
+  }
 }
 
 // ---- device photo: client-side resize + upload-on-save to Google Drive ----
@@ -1230,6 +1241,7 @@ function clearForm(){
   });
   document.getElementById('f_status').value='Active';
   document.getElementById('f_warranty').value='Covered';
+  document.querySelectorAll('#f_added_by option[data-legacy]').forEach(o=>o.remove());
   renderExtraFields();
   editingId = null;
   autoFillTag();
@@ -1322,6 +1334,7 @@ function editDevice(id){
   document.getElementById('f_status').value = d.status;
   document.getElementById('f_date').value = d.date;
   document.getElementById('f_notes').value = d.notes || '';
+  ensureAddedByOption(d.addedBy);
   document.getElementById('f_added_by').value = d.addedBy || '';
   currentPhotoUrl = d.photoUrl || '';
   pendingPhoto = null;

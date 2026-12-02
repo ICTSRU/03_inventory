@@ -12,7 +12,7 @@ def dev(i, tag, typ, specs):
                 specs=specs, location='B1', user='ICTD', status='active', date='2026-11-01', notes='',
                 warranty='yes', warrantyExpiry='2027-11-01', addedBy='', photoUrl='')
 
-DATA = {'LeasedPrinter': [dev(1, 'LP-001', 'LeasedPrinter', {'ip': '10.1.1.5', 'leaseEnd': '2027-06-30'}),
+DATA = {'LeasedPrinter': [dict(dev(1, 'LP-001', 'LeasedPrinter', {'ip': '10.1.1.5', 'leaseEnd': '2027-06-30'}), addedBy='عاطف النادي'),
                           dev(2, 'LP-002', 'LeasedPrinter', {'ip': '10.1.1.6', 'leaseEnd': '2027-09-30'})],
         'Printer': [dev(3, 'PR-001', 'Printer', {'ip': '10.1.2.1', 'toner': 'C-EXV'})]}
 
@@ -93,6 +93,10 @@ with sync_playwright() as pw:
         check('saved specs incl. name/MAC normalised', sp.get('deviceName')=='PRN-ADMIN-01' and sp.get('mac')=='AA:BB:CC:11:22:33' and sp.get('leaseEnd')=='2027-06-30', sp)
         check('install date saved in Date field', w and w[-1][1][2]['date']=='2026-11-15')
         pg.evaluate("editDevice('LeasedPrinter-1')"); pg.wait_for_timeout(300)
+        check('removed name keeps attribution when editing old record', pg.input_value('#f_added_by')=='عاطف النادي')
+        pg.evaluate("clearForm()"); pg.wait_for_timeout(100)
+        check('removed name not offered for new devices', 'عاطف النادي' not in pg.eval_on_selector_all('#f_added_by option', 'o=>o.map(x=>x.value)'))
+        pg.evaluate("editDevice('LeasedPrinter-1')"); pg.wait_for_timeout(200)
         check('old record edits keep IP & lease end', pg.input_value(slot('ip'))=='10.1.1.5' and pg.input_value(slot('leaseEnd'))=='2027-06-30')
         pg.evaluate("clearForm()"); pg.select_option('#f_type', 'LeasedPrinter'); pg.wait_for_timeout(200)
         tag = pg.input_value('#f_tag')

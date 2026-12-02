@@ -15,7 +15,7 @@
 /* ▼▼▼ CONFIG — change per platform ▼▼▼ */
 const APP_NAME       = 'جرد أصول البنية التحتية';   // Arabic title shown in the page
 const APP_NAME_EN    = 'Infrastructure Inventory';  // English name
-const APP_VERSION    = '4.3';
+const APP_VERSION    = '4.4';
 const ALLOWED_DOMAIN = 'sr.edu.sa';
 const FAVICON_URL    = 'https://ictsru.github.io/ITOC/assets/itoc-logo.png';
 
