@@ -300,6 +300,14 @@
         <label id="f_extra2_label" data-i18n="lbl_extra">مواصفة إضافية</label>
         <input id="f_extra2">
       </div>
+      <div class="field" id="f_extra3_wrap" style="display:none">
+        <label id="f_extra3_label" data-i18n="lbl_extra">مواصفة إضافية</label>
+        <input id="f_extra3">
+      </div>
+      <div class="field" id="f_extra4_wrap" style="display:none">
+        <label id="f_extra4_label" data-i18n="lbl_extra">مواصفة إضافية</label>
+        <input id="f_extra4">
+      </div>
       <div class="field">
         <label><span data-i18n="lbl_location">الموقع / القسم</span> <span class="req">*</span></label>
         <input id="f_location" placeholder="مثال: مبنى الإدارة - الطابق 2" data-i18n-ph="ph_location">
@@ -318,7 +326,7 @@
         </select>
       </div>
       <div class="field">
-        <label><span data-i18n="lbl_date">تاريخ الشراء</span></label>
+        <label><span id="f_date_label" data-i18n="lbl_date">تاريخ الشراء</span></label>
         <input id="f_date" type="date">
       </div>
       <div class="field">
@@ -420,7 +428,7 @@
             <th data-i18n="th_location">الموقع</th>
             <th data-i18n="th_user">المستخدم</th>
             <th data-i18n="lbl_status">الحالة</th>
-            <th data-i18n="lbl_date">تاريخ الشراء</th>
+            <th id="th_date" data-i18n="lbl_date">تاريخ الشراء</th>
             <th data-i18n="th_warranty">الضمان</th>
             <th data-i18n="lbl_added_by">تمت الإضافة بواسطة</th>
             <th data-i18n="th_photo">الصورة</th>
@@ -441,7 +449,7 @@
 
 <script>
 
-const APP_VERSION = 'v4.2'; // مصدر رقم الإصدار الوحيد — يُعرض في الشارة والعنوان وأسماء ملفات التصدير
+const APP_VERSION = 'v4.3'; // مصدر رقم الإصدار الوحيد — يُعرض في الشارة والعنوان وأسماء ملفات التصدير
 
 // ================= i18n (v3.7) — AR / EN =================
 // الاختيار يُحفظ في المتصفح؛ الافتراضي العربية. الإنجليزية LTR والعربية RTL.
@@ -478,6 +486,7 @@ const I18N = {
   "opt_st_Repair": "تحت الصيانة (Under Repair)",
   "opt_st_Retired": "خارج الخدمة (Retired)",
   "lbl_date": "تاريخ الشراء",
+  "lbl_install_date": "تاريخ التركيب",
   "lbl_warranty": "حالة الضمان",
   "opt_w_Covered": "ساري (Under Warranty)",
   "opt_w_Expired": "منتهي (Expired)",
@@ -546,6 +555,7 @@ const I18N = {
   "alert_savefail": "تعذر الحفظ في جوجل شيت: {0}",
   "alert_img": "الرجاء اختيار ملف صورة.",
   "alert_required": "الرجاء تعبئة الحقول الإلزامية: نوع الجهاز، رقم الأصل، الموقع.",
+  "alert_mac": "صيغة عنوان MAC غير صحيحة. المثال الصحيح: AA:BB:CC:DD:EE:FF",
   "update_btn": "تحديث الجهاز",
   "confirm_delete": "هل أنت متأكد من حذف هذا الجهاز؟",
   "btn_edit": "تعديل",
@@ -610,6 +620,7 @@ const I18N = {
   "opt_st_Repair": "Under Repair",
   "opt_st_Retired": "Retired",
   "lbl_date": "Purchase date",
+  "lbl_install_date": "Installation date",
   "lbl_warranty": "Warranty status",
   "opt_w_Covered": "Under Warranty",
   "opt_w_Expired": "Expired",
@@ -678,6 +689,7 @@ const I18N = {
   "alert_savefail": "Could not save to Google Sheets: {0}",
   "alert_img": "Please choose an image file.",
   "alert_required": "Please fill in the required fields: device type, asset tag, location.",
+  "alert_mac": "Invalid MAC address format. Example: AA:BB:CC:DD:EE:FF",
   "update_btn": "Update device",
   "confirm_delete": "Are you sure you want to delete this device?",
   "btn_edit": "Edit",
@@ -789,6 +801,8 @@ const TYPE_LABELS_EN = {
 const EXTRA_EN = {
  "ip": "IP address",
  "leaseEnd": "Lease end date",
+ "deviceName": "Device name",
+ "mac": "MAC address",
  "ram": "RAM",
  "size": "Screen size (inches)",
  "res": "Resolution",
@@ -868,7 +882,7 @@ let EXTRA_FIELDS = {
   Laptop:  [['ip','عنوان IP'], ['ram','الذاكرة RAM']],
   Screen:  [['size','حجم الشاشة (بوصة)'], ['res','الدقة']],
   Printer: [['ip','عنوان IP'], ['toner','موديل الحبر/التونر']],
-  LeasedPrinter: [['ip','عنوان IP'], ['leaseEnd','تاريخ انتهاء عقد الإيجار']],
+  LeasedPrinter: [['deviceName','اسم الجهاز'], ['ip','عنوان IP'], ['mac','عنوان MAC Address'], ['leaseEnd','تاريخ انتهاء عقد الإيجار','date']],
   DesktopPrinter: [['toner','موديل الحبر/التونر'], ['','']],
   PolycomVC: [['ip','عنوان IP'], ['roomName','اسم/رقم القاعة']],
   SmartProjector: [['ip','عنوان IP'], ['hallName','اسم/رقم القاعة']],
@@ -1156,23 +1170,36 @@ document.getElementById('refreshBtn').addEventListener('click', apiList);
 // ---- form extra fields ----
 const typeSelect = document.getElementById('f_type');
 typeSelect.addEventListener('change', ()=>{ renderExtraFields(); autoFillTag(); });
+const EXTRA_SLOTS = [1,2,3,4];
+const EXTRA_PH = { mac:'AA:BB:CC:DD:EE:FF', ip:'10.0.0.1' };
+// Types whose "Date" column means installation date instead of purchase date
+const INSTALL_DATE_TYPES = ['LeasedPrinter'];
+function dateKeyFor(type){ return INSTALL_DATE_TYPES.indexOf(type) > -1 ? 'lbl_install_date' : 'lbl_date'; }
+function setI18nText(el, key){ if(!el) return; el.setAttribute('data-i18n', key); el.textContent = t(key); }
 function renderExtraFields(){
-  const t = typeSelect.value;
-  const conf = EXTRA_FIELDS[t] || [];
-  [1,2].forEach((n,i)=>{
+  const typ = typeSelect.value;
+  const conf = EXTRA_FIELDS[typ] || [];
+  EXTRA_SLOTS.forEach((n,i)=>{
     const wrap = document.getElementById('f_extra'+n+'_wrap');
     const label = document.getElementById('f_extra'+n+'_label');
+    const input = document.getElementById('f_extra'+n);
     const field = conf[i];
     if(field && field[0]){
       wrap.style.display='block';
       label.textContent = extraLabel(field);
       wrap.dataset.key = field[0];
+      const kind = field[2] || 'text';
+      if(input.type !== kind){ const v = input.value; input.type = kind; input.value = v; }
+      input.placeholder = EXTRA_PH[field[0]] || '';
+      input.dir = (field[0]==='mac' || field[0]==='ip') ? 'ltr' : '';
     } else {
       wrap.style.display='none';
       wrap.dataset.key='';
-      document.getElementById('f_extra'+n).value='';
+      input.type = 'text'; input.placeholder = ''; input.dir = '';
+      input.value='';
     }
   });
+  setI18nText(document.getElementById('f_date_label'), dateKeyFor(typ));
 }
 
 function setSaveBtn(){ document.getElementById('saveBtn').textContent = t(editingId ? 'update_btn' : 'save_btn'); }
@@ -1198,7 +1225,7 @@ document.getElementById('editBackdrop').addEventListener('click', ()=>clearForm(
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && document.body.classList.contains('modal-open')) clearForm(); });
 
 function clearForm(){
-  ['f_type','f_tag','f_brand','f_model','f_serial','f_supplier','f_supplier_contact_name','f_supplier_email','f_supplier_phone','f_extra1','f_extra2','f_location','f_user','f_date','f_notes','f_warranty_expiry','f_added_by'].forEach(id=>{
+  ['f_type','f_tag','f_brand','f_model','f_serial','f_supplier','f_supplier_contact_name','f_supplier_email','f_supplier_phone','f_extra1','f_extra2','f_extra3','f_extra4','f_location','f_user','f_date','f_notes','f_warranty_expiry','f_added_by'].forEach(id=>{
     document.getElementById(id).value='';
   });
   document.getElementById('f_status').value='Active';
@@ -1224,11 +1251,16 @@ document.getElementById('saveBtn').addEventListener('click', async ()=>{
     alert(t('alert_required'));
     return;
   }
-  const extra1wrap = document.getElementById('f_extra1_wrap');
-  const extra2wrap = document.getElementById('f_extra2_wrap');
   const specs = {};
-  if(extra1wrap.dataset.key) specs[extra1wrap.dataset.key] = document.getElementById('f_extra1').value.trim();
-  if(extra2wrap.dataset.key) specs[extra2wrap.dataset.key] = document.getElementById('f_extra2').value.trim();
+  EXTRA_SLOTS.forEach(n=>{
+    const key = document.getElementById('f_extra'+n+'_wrap').dataset.key;
+    if(key) specs[key] = document.getElementById('f_extra'+n).value.trim();
+  });
+  if(specs.mac){
+    const mac = specs.mac.toUpperCase().replace(/-/g, ':');
+    if(!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(mac)){ alert(t('alert_mac')); return; }
+    specs.mac = mac;
+  }
 
   const record = {
     id: editingId || uid(),
@@ -1281,10 +1313,10 @@ function editDevice(id){
   document.getElementById('f_supplier_contact_name').value = (sup && sup.contactName) || '';
   document.getElementById('f_supplier_email').value = (sup && sup.email) || '';
   document.getElementById('f_supplier_phone').value = (sup && sup.phone) || '';
-  const extra1wrap = document.getElementById('f_extra1_wrap');
-  const extra2wrap = document.getElementById('f_extra2_wrap');
-  if(extra1wrap.dataset.key) document.getElementById('f_extra1').value = (d.specs && d.specs[extra1wrap.dataset.key]) || '';
-  if(extra2wrap.dataset.key) document.getElementById('f_extra2').value = (d.specs && d.specs[extra2wrap.dataset.key]) || '';
+  EXTRA_SLOTS.forEach(n=>{
+    const key = document.getElementById('f_extra'+n+'_wrap').dataset.key;
+    if(key) document.getElementById('f_extra'+n).value = (d.specs && d.specs[key]) || '';
+  });
   document.getElementById('f_location').value = d.location;
   document.getElementById('f_user').value = d.user;
   document.getElementById('f_status').value = d.status;
@@ -1375,6 +1407,7 @@ function getFiltered(){
 
 function renderTable(){
   const list = getFiltered();
+  setI18nText(document.getElementById('th_date'), dateKeyFor(document.getElementById('filterType').value));
   const tbody = document.getElementById('tbody');
   const emptyMsg = document.getElementById('emptyMsg');
   // عدد الأجهزة المعروضة (ومن أصل كم عند وجود تصفية)
@@ -1515,7 +1548,8 @@ function renderAll(){
 
 // ---- export ----
 function buildSheetData(list){
-  const header = EXPORT_HEADER[LANG] || EXPORT_HEADER.ar;
+  const header = (EXPORT_HEADER[LANG] || EXPORT_HEADER.ar).slice();
+  if(list.length && list.every(d=>dateKeyFor(d.type)==='lbl_install_date')) header[13] = t('lbl_install_date');
   const rows = list.map(d=>{
     const sup = findSupplier(d.supplier) || {};
     return [
