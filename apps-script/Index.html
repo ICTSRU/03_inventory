@@ -387,7 +387,7 @@
     <button type="button" class="imp-x" id="importClose" aria-label="Close">✕</button>
     <h3 id="importTitle" data-i18n="imp_title">معاينة الاستيراد — حاسب مكتبي</h3>
     <label class="imp-target"><span data-i18n="imp_target">نوع الأجهزة المستوردة:</span>
-      <select id="importTarget"><option value="PC" data-i18n="imp_t_PC">حاسب مكتبي</option><option value="Screen" data-i18n="imp_t_Screen">شاشة</option></select></label>
+      <select id="importTarget"><option value="PC" data-i18n="imp_t_PC">حاسب مكتبي</option><option value="Screen" data-i18n="imp_t_Screen">شاشة</option><option value="DesktopPrinter" data-i18n="imp_t_DesktopPrinter">طابعة مكتبية (USB)</option></select></label>
     <div id="importBody"></div>
     <div class="imp-actions">
       <button class="btn" id="importApply" data-i18n="imp_apply">تطبيق التغييرات</button>
@@ -479,7 +479,7 @@
 
 <script>
 
-const APP_VERSION = 'v4.7'; // مصدر رقم الإصدار الوحيد — يُعرض في الشارة والعنوان وأسماء ملفات التصدير
+const APP_VERSION = 'v4.8'; // مصدر رقم الإصدار الوحيد — يُعرض في الشارة والعنوان وأسماء ملفات التصدير
 
 // ================= i18n (v3.7) — AR / EN =================
 // الاختيار يُحفظ في المتصفح؛ الافتراضي العربية. الإنجليزية LTR والعربية RTL.
@@ -594,6 +594,18 @@ const I18N = {
   "imp_g_lpanel": "شاشات مدمجة في أجهزة محمولة — لا تُستورد",
   "imp_g_sfdup": "حاسب مكرر داخل الملف — اعتُمد الأحدث تثبيتًا وتُجوهلت شاشاته القديمة",
   "imp_badserial": "الرقم التسلسلي المُبلّغ من الشاشة غير موثوق: {0}",
+  "imp_title_DesktopPrinter": "معاينة الاستيراد — طابعة مكتبية (USB)",
+  "imp_t_DesktopPrinter": "طابعة مكتبية (USB)",
+  "imp_file_prn": "الملف: {0} صفًا — تعريفات طابعات على منفذ USB {1}، طابعات فعلية بعد إزالة المكرر {2}",
+  "imp_g_padd": "طابعات USB جديدة تُضاف إلى «طابعة مكتبية»",
+  "imp_g_pupd": "طابعات موجودة تتغير بياناتها التقنية",
+  "imp_g_pstale": "سجلات طابعة مكررة لنفس الجهاز ونفس الموديل — تُحذف",
+  "imp_g_plap": "سجلات في «طابعة مكتبية» رقمها التسلسلي لجهاز محمول (مصنّفة خطأً) — تُحذف",
+  "imp_g_pshared": "طابعات مشاركة من جهاز آخر عبر الشبكة — تُحسب مرة واحدة عند الجهاز الموصولة به",
+  "imp_g_pcopy": "تعريف مكرر لنفس الطابعة على نفس الجهاز (نسخة أو تعريف آخر) — يُحسب مرة واحدة",
+  "imp_g_pfdup": "طابعات على حاسب مكرر داخل الملف (اسم قديم) — لم تُستورد",
+  "imp_generic_drv": "تعريف عام (HP Universal) — حدّد الموديل يدويًا",
+  "imp_no_serial": "الرقم التسلسلي غير متاح في BGInfo — طوبقت بالجهاز المتصل والموديل",
   "th_type": "النوع",
   "th_tag": "رقم الأصل",
   "th_brand_model": "الشركة / الموديل",
@@ -765,6 +777,18 @@ const I18N = {
   "imp_g_lpanel": "Built-in laptop panels — not imported",
   "imp_g_sfdup": "PC duplicated inside the file — latest install kept, its older monitor rows ignored",
   "imp_badserial": "Serial reported by the monitor is unreliable: {0}",
+  "imp_title_DesktopPrinter": "Import preview — Desktop printer (USB)",
+  "imp_t_DesktopPrinter": "Desktop printer (USB)",
+  "imp_file_prn": "File: {0} rows — printer drivers on USB ports {1}, physical printers after removing duplicates {2}",
+  "imp_g_padd": "New USB printers added to Desktop Printer",
+  "imp_g_pupd": "Existing printers whose technical data changes",
+  "imp_g_pstale": "Duplicate printer records for the same PC and model — deleted",
+  "imp_g_plap": "Desktop Printer records whose serial belongs to a laptop (misclassified) — deleted",
+  "imp_g_pshared": "Printers shared from another PC over the network — counted once, at the PC they are plugged into",
+  "imp_g_pcopy": "Same printer installed twice on one PC (copy or second driver) — counted once",
+  "imp_g_pfdup": "Printers on a PC duplicated inside the file (old name) — not imported",
+  "imp_generic_drv": "Generic driver (HP Universal) — set the model manually",
+  "imp_no_serial": "Serial not reported by BGInfo — matched by connected PC + model",
   "th_type": "Type",
   "th_tag": "Asset tag",
   "th_brand_model": "Brand / model",
@@ -908,7 +932,7 @@ const EXTRA_EN = {
  "ram": "RAM",
  "size": "Screen size (inches)",
  "pcName": "Connected PC name",
- "port": "Monitor port",
+ "port": "Port",
  "res": "Resolution",
  "toner": "Toner / ink model",
  "roomName": "Room name / number",
@@ -987,7 +1011,7 @@ let EXTRA_FIELDS = {
   Screen:  [['size','حجم الشاشة (بوصة)'], ['res','الدقة'], ['pcName','اسم الجهاز المتصل'], ['port','رقم منفذ الشاشة']],
   Printer: [['ip','عنوان IP'], ['toner','موديل الحبر/التونر']],
   LeasedPrinter: [['deviceName','اسم الجهاز'], ['ip','عنوان IP'], ['mac','عنوان MAC Address'], ['leaseEnd','تاريخ انتهاء عقد الإيجار','date']],
-  DesktopPrinter: [['toner','موديل الحبر/التونر'], ['','']],
+  DesktopPrinter: [['toner','موديل الحبر/التونر'], ['pcName','اسم الجهاز المتصل'], ['port','منفذ USB']],
   PolycomVC: [['ip','عنوان IP'], ['roomName','اسم/رقم القاعة']],
   SmartProjector: [['ip','عنوان IP'], ['hallName','اسم/رقم القاعة']],
   Projector: [['hallName','اسم/رقم القاعة'], ['','']],
@@ -1908,6 +1932,92 @@ function buildBgInfoScreenPlan(aoa){
       ['imp_g_sstale', stale.map(devLine), true], ['imp_g_slap', lapInScr.map(devLine), true], ['imp_g_badser', badser],
       ['imp_g_builtin', builtin], ['imp_g_lpanel', lpanel], ['imp_g_sfdup', fdup] ] };
 }
+
+// ---- BGInfo → Desktop printer: only printers on a local USB port (USBnnn / DOT4) ----
+function impPrinterModel(name, driver){
+  let n = impStr(name).replace(/\s*\(Copy \d+\)\s*$/i,'').replace(/^HPHP\s*/i,'HP ').replace(/\s+(UPD\s+)?PCL\s*6\s*$/i,'').replace(/\s+PCLm-S\s*$/i,'').trim();
+  const generic = /^HP Universal Printing/i.test(n);
+  if(generic){ const d = impStr(driver); if(!/^HP Universal|Microsoft IPP/i.test(d)) n = d; }
+  let brand = '', model = n;
+  if(/^HP\b/i.test(n)){ brand = 'HP'; model = n.replace(/^HP\s*/i,''); }
+  else if(/^DTC\d/i.test(n)){ brand = 'HID Fargo'; }
+  if(/^HP Universal Printing/i.test(n)){ brand = 'HP'; model = ''; }
+  return { brand, model, generic: !model };
+}
+// same physical printer under two names on one PC: CP5225 vs CP5225dn, P1102 vs "P1102 (Copy 1)"
+function impPrinterKey(model){ return impStr(model).toUpperCase().replace(/\s+/g,'').replace(/([0-9])[A-Z]{1,3}$/,'$1'); }
+function buildBgInfoPrinterPlan(aoa){
+  const H = (aoa[0]||[]).map(impStr), col = n => H.indexOf(n);
+  if(col('Host Name')<0 || col('Printer 1 Name')<0) return null;
+  const get = (r,n) => { const i = col(n); return i<0 ? '' : r[i]; };
+  const rows = aoa.slice(1).filter(r=>r && impStr(get(r,'Host Name')));
+  // one row per machine (serial, else host) — latest install wins, same as PC/Screen
+  const best = new Map(), dropped = [];
+  rows.forEach(r=>{
+    const ser = impStr(get(r,'Serial Number')).toUpperCase(), k = ser || ('H:'+impStr(get(r,'Host Name')).toUpperCase()), cur = best.get(k);
+    if(!cur){ best.set(k, r); return; }
+    const keep = impDate(get(r,'Original Install Date')) > impDate(get(cur,'Original Install Date')) ? r : cur;
+    dropped.push(keep===r ? cur : r); best.set(k, keep);
+  });
+  const usbOf = r => { const out = []; for(let i=1;i<=8;i++){ const nm = impStr(get(r,'Printer '+i+' Name')), port = impStr(get(r,'Printer '+i+' Port'));
+    if(nm && /^(USB|DOT4)/i.test(port)) out.push({ name:nm, driver:impStr(get(r,'Printer '+i+' Model / Driver')), port }); } return out; };
+  let drivers = 0; const shared = [], copies = [], pfdup = [], prns = [];
+  dropped.forEach(r=>usbOf(r).forEach(p=>{ drivers++; pfdup.push(impStr(get(r,'Host Name'))+' — '+p.name); }));
+  best.forEach(r=>{
+    const host = impStr(get(r,'Host Name')), seen = new Map();
+    usbOf(r).forEach(p=>{
+      drivers++;
+      if(/^\\\\/.test(p.name)){ shared.push(host+' — '+p.name); return; }           // \\otherPC\printer = a network share
+      const pm = impPrinterModel(p.name, p.driver), k = impPrinterKey(pm.model || p.name);
+      if(seen.has(k)){ copies.push(host+' — '+p.name+' = '+seen.get(k).name); return; }
+      const x = Object.assign({ host, r }, p, pm, { key:k }); seen.set(k, x); prns.push(x);
+    });
+  });
+  const ownerByHost = new Map(devices.filter(d=>d.type==='PC').map(d=>[impStr(d.tag).toUpperCase(), d]));
+  const lapBySer = new Map(devices.filter(d=>d.type==='Laptop').map(d=>[impStr(d.serial).toUpperCase(), d]));
+  const lapSerials = new Set(lapBySer.keys());
+  const ex = devices.filter(d=>d.type==='DesktopPrinter');
+  const linkOf = d => { const sp = d.specs||{}; return sp.pcName ? impStr(sp.pcName).toUpperCase()+'#'+impPrinterKey(d.model || d.tag) : ''; };
+  const byLink = new Map(); ex.forEach(d=>{ const l = linkOf(d); if(!l) return; if(!byLink.has(l)) byLink.set(l, []); byLink.get(l).push(d); });
+  // fallback when the model can't identify the printer (generic driver, or a model typed in by hand later): PC + USB port
+  const byPort = new Map(); ex.forEach(d=>{ const sp = d.specs||{}; if(sp.pcName && sp.port){ const k = impStr(sp.pcName).toUpperCase()+'@'+impStr(sp.port).toUpperCase(); if(!byPort.has(k)) byPort.set(k, []); byPort.get(k).push(d); } });
+  const usedTags = new Set(ex.map(d=>impStr(d.tag).toUpperCase()));
+  const nextTag = host => { let n = 1; while(usedTags.has((host+'-P'+n).toUpperCase())) n++; const tg = host+'-P'+n; usedTags.add(tg.toUpperCase()); return tg; };
+  const adds = [], updates = [], same = [], deletes = [], matched = new Set();
+  prns.forEach(p=>{
+    const l = p.host.toUpperCase()+'#'+p.key, c = byLink.get(l);
+    let d = c && c.find(x=>!matched.has(x.id));
+    if(!d && (p.generic || !c)){ const cp = byPort.get(p.host.toUpperCase()+'@'+p.port.toUpperCase());
+      d = cp && cp.find(x=>!matched.has(x.id) && (p.generic || !impStr(x.model) || !byLink.has(linkOf(x)) || linkOf(x)===l)) || null; }
+    if(!d){
+      const own = ownerByHost.get(p.host.toUpperCase()) || lapBySer.get(impStr(get(p.r,'Serial Number')).toUpperCase());
+      adds.push({ type:'DesktopPrinter', record:{ id:uid(), tag:nextTag(p.host), brand:p.brand, model:p.model, serial:'',
+        specs:{ toner:'', pcName:p.host, port:p.port }, location:(own && own.location) || t('imp_default_loc'),
+        user:(own && own.user) || impStr(get(p.r,'Current User')), status:'Active',
+        notes:[p.generic ? t('imp_generic_drv') : '', t('imp_no_serial')].filter(Boolean).join(' — ') } });
+      return;
+    }
+    matched.add(d.id);
+    const sp = d.specs||{}, ch = [], fields = {}; const nsp = Object.assign({}, sp); let spCh = false;
+    const cmp = (label, o, n, f) => { if(n && impStr(o)!==n){ ch.push(label+': '+(impStr(o)||'—')+' → '+n); f(); } };
+    cmp('brand', d.brand, p.brand, ()=>fields.Brand = p.brand);
+    cmp('model', d.model, p.model, ()=>fields.Model = p.model);
+    cmp('port', sp.port, p.port, ()=>{ nsp.port = p.port; spCh = true; });
+    if(spCh) fields.Specs = JSON.stringify(nsp);
+    if(!ch.length){ same.push(d); return; }
+    updates.push({ type:'DesktopPrinter', id:d.id, fields, _host:impStr(d.tag), _ch:ch });
+  });
+  const stale = [];
+  byLink.forEach(list=>{ if(list.length<2 || !list.some(x=>matched.has(x.id))) return;
+    list.forEach(d=>{ if(!matched.has(d.id)){ stale.push(d); deletes.push({type:'DesktopPrinter', id:d.id, serial:impStr(d.serial).toUpperCase()}); } }); });
+  const lapIn = ex.filter(d=>!deletes.some(x=>x.id===d.id) && impStr(d.serial) && lapSerials.has(impStr(d.serial).toUpperCase()));
+  lapIn.forEach(d=>deletes.push({type:'DesktopPrinter', id:d.id, serial:impStr(d.serial).toUpperCase()}));
+  const line = d => `${d.tag} · ${[d.brand,d.model].filter(Boolean).join(' ') || '—'} · ${(d.specs||{}).port||''}`;
+  return { kind:'DesktopPrinter', info:t('imp_file_prn', rows.length, drivers, prns.length), adds, updates, same, deletes,
+    groups:[ ['imp_g_padd', adds.map(a=>line(a.record)+' ← '+a.record.specs.pcName), true], ['imp_g_pupd', updates.map(u=>u._host+' — '+u._ch.join(' | ')), true],
+      ['imp_g_pstale', stale.map(line), true], ['imp_g_plap', lapIn.map(line), true],
+      ['imp_g_pshared', shared], ['imp_g_pcopy', copies], ['imp_g_pfdup', pfdup] ] };
+}
 function renderImportPreview(p){
   const li = a => '<ul>'+a.map(x=>'<li>'+escapeHtml(x)+'</li>').join('')+'</ul>';
   const grp = (key, items, open) => items.length ? `<details class="imp-grp" ${open?'open':''}><summary>${escapeHtml(t(key))} (${items.length})</summary>${li(items)}</details>` : '';
@@ -1931,7 +2041,7 @@ function renderImportPreview(p){
   document.getElementById('importModal').hidden = false;
 }
 let importAoa = null;
-function planFor(target, aoa){ return target==='Screen' ? buildBgInfoScreenPlan(aoa) : buildBgInfoPlan(aoa); }
+function planFor(target, aoa){ return target==='Screen' ? buildBgInfoScreenPlan(aoa) : target==='DesktopPrinter' ? buildBgInfoPrinterPlan(aoa) : buildBgInfoPlan(aoa); }
 function closeImport(){ document.getElementById('importModal').hidden = true; importPlan = null; importAoa = null; document.getElementById('importFile').value=''; }
 document.getElementById('importBtn').addEventListener('click', ()=>document.getElementById('importFile').click());
 document.getElementById('importClose').addEventListener('click', closeImport);
