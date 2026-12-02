@@ -475,7 +475,7 @@
 
 <script>
 
-const APP_VERSION = 'v4.5'; // مصدر رقم الإصدار الوحيد — يُعرض في الشارة والعنوان وأسماء ملفات التصدير
+const APP_VERSION = 'v4.6'; // مصدر رقم الإصدار الوحيد — يُعرض في الشارة والعنوان وأسماء ملفات التصدير
 
 // ================= i18n (v3.7) — AR / EN =================
 // الاختيار يُحفظ في المتصفح؛ الافتراضي العربية. الإنجليزية LTR والعربية RTL.
@@ -857,8 +857,6 @@ const TYPE_LABELS_EN = {
  "LoadBalancers": "Load Balancers",
  "Switch": "Network Switch",
  "UPS": "UPS",
- "Scanner": "Scanner",
- "Accessories": "Accessories",
  "ScreenVertical": "Vertical Screen",
  "MicrosoftService": "Microsoft Service",
  "NetworkReceivers": "Network Receivers (APs)",
@@ -935,7 +933,7 @@ let TYPE_LABELS = {
   PolycomVC:'Polycom VC', SmartProjector:'Smart Projector', Projector:'Projector',
   LHD:'Lecture Hall Display (LHD)', MRS:"Meeting Room's Schedulers (MRS)",
   CoreSwitch:'Core Switch', DistributionSwitch:'Distribution Switch', Routers:'Routers', LoadBalancers:'Load Balancers',
-  Switch:'سويتش شبكة', UPS:'UPS', Scanner:'ماسح ضوئي', Accessories:'ملحقات', ScreenVertical:'شاشة طولية',
+  Switch:'سويتش شبكة', UPS:'UPS', ScreenVertical:'شاشة طولية',
   MicrosoftService:'مايكروسوفت سيرفس',
   NetworkReceivers:'لواقط شبكة', Firewall:'جدار حماية', LargeScreens:'شاشات كبرى',
   HallScreenHuawei:'شاشة قاعه Huawei', HallScreenBenq:'شاشة قاعة Benq',
@@ -967,8 +965,6 @@ let EXTRA_FIELDS = {
   LoadBalancers: [['ip','عنوان IP'], ['vipCount','عدد الـ VIPs']],
   Switch:  [['ip','عنوان IP'], ['ports','عدد المنافذ']],
   UPS:     [['capacity','السعة (VA)'], ['battery','حالة البطارية']],
-  Scanner: [['conn','نوع الاتصال'], ['','']],
-  Accessories: [['itemName','اسم الملحق'], ['','']],
   ScreenVertical: [['size','حجم الشاشة (بوصة)'], ['res','الدقة']],
   MicrosoftService: [['licenseType','نوع الترخيص'], ['expiryDate','تاريخ الانتهاء']],
   HallScreenHuawei: [['size','حجم الشاشة (بوصة)'], ['hallName','اسم/رقم القاعة']],
@@ -991,7 +987,7 @@ const ADDED_BY_NAMES = [
 const TAG_PREFIXES = {
   PC:'PC', Laptop:'LT', Screen:'SR', Printer:'PR', LeasedPrinter:'LP', DesktopPrinter:'DP', PolycomVC:'PVC', SmartProjector:'SPJ', Projector:'PJ',
   LHD:'LHD', MRS:'MRS', CoreSwitch:'CSW', DistributionSwitch:'DSW', Routers:'RTR', LoadBalancers:'LB', Switch:'SW', UPS:'UPS',
-  Scanner:'SC', Accessories:'AC', ScreenVertical:'SRV', MicrosoftService:'MS',
+  ScreenVertical:'SRV', MicrosoftService:'MS',
   NetworkReceivers:'AP', Firewall:'FW', LargeScreens:'LS',
   HallScreenHuawei:'HH', HallScreenBenq:'HB', CiscoPhone:'CP', WirelessCiscoPhone:'WCP', Other:'OT'
 };

@@ -69,7 +69,8 @@ t('APP_VERSION matches landing page (' + LANDING_VER + ')', () => eq(makeEnv(OWN
 t('TYPES contains LeasedPrinter', () => ok(makeEnv(OWNER).ctx.__.TYPES.includes('LeasedPrinter')));
 t('existing Printer type unchanged', () => ok(makeEnv(OWNER).ctx.__.TYPES.includes('Printer')));
 t('TYPES has no duplicates', () => { const T = makeEnv(OWNER).ctx.__.TYPES; eq(new Set(T).size, T.length); });
-t('TYPES count = 29', () => eq(makeEnv(OWNER).ctx.__.TYPES.length, 29));
+t('TYPES count = 27', () => eq(makeEnv(OWNER).ctx.__.TYPES.length, 27));
+t('Scanner & Accessories removed', () => { const T = makeEnv(OWNER).ctx.__.TYPES; ok(!T.includes('Scanner') && !T.includes('Accessories')); });
 
 console.log('Access control');
 t('owner granted Index', () => eq(makeEnv(OWNER).ctx.doGet().tpl.file, 'Index'));

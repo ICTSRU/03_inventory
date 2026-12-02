@@ -15,7 +15,7 @@
 /* ▼▼▼ CONFIG — change per platform ▼▼▼ */
 const APP_NAME       = 'جرد أصول البنية التحتية';   // Arabic title shown in the page
 const APP_NAME_EN    = 'Infrastructure Inventory';  // English name
-const APP_VERSION    = '4.5';
+const APP_VERSION    = '4.6';
 const ALLOWED_DOMAIN = 'sr.edu.sa';
 const FAVICON_URL    = 'https://ictsru.github.io/ITOC/assets/itoc-logo.png';
 
@@ -494,8 +494,8 @@ function safeJson_(obj) {
 
 const TYPES = [
   'PC','Laptop','Screen','Printer','LeasedPrinter','DesktopPrinter','PolycomVC','SmartProjector','Projector',
-  'LHD','MRS','CoreSwitch','DistributionSwitch','Routers','LoadBalancers','Switch','UPS','Scanner',
-  'Accessories','ScreenVertical','MicrosoftService','NetworkReceivers','Firewall','LargeScreens',
+  'LHD','MRS','CoreSwitch','DistributionSwitch','Routers','LoadBalancers','Switch','UPS',
+  'ScreenVertical','MicrosoftService','NetworkReceivers','Firewall','LargeScreens',
   'HallScreenHuawei','HallScreenBenq','CiscoPhone','WirelessCiscoPhone','Other'
 ];
 

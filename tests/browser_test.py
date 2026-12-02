@@ -70,6 +70,7 @@ with sync_playwright() as pw:
         opts = pg.eval_on_selector_all('#f_type option', 'o=>o.map(x=>[x.value,x.textContent.trim()])')
         check('type select has LeasedPrinter (AR label)', ['LeasedPrinter', 'طابعات مركزية مؤجرة'] in opts, opts[:6])
         check('type select still has Printer', any(o[0] == 'Printer' for o in opts))
+        check('Scanner & Accessories removed (form, filter, dashboard)', not any(o[0] in ('Scanner','Accessories') for o in opts) and not set(pg.eval_on_selector_all('#filterType option','o=>o.map(x=>x.value)')) & {'Scanner','Accessories'} and 'ماسح ضوئي' not in pg.inner_text('#dashTypeStats') and 'ملحقات' not in pg.inner_text('#dashTypeStats'))
         fopts = pg.eval_on_selector_all('#filterType option', 'o=>o.map(x=>x.value)')
         check('filter has LeasedPrinter', 'LeasedPrinter' in fopts, fopts[:6])
         check('dashboard shows leased printer card', 'طابعات مركزية مؤجرة' in pg.inner_text('#dashTypeStats'))
